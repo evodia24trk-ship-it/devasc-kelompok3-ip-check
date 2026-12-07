@@ -7,12 +7,14 @@ standar Python), jadi bisa langsung dijalankan di mana saja.
 Cara pakai:
     python3 ip_check.py              # cek IP sendiri
     python3 ip_check.py 8.8.8.8      # cek satu alamat IP
+    python3 ip_check.py --save hasil.csv 8.8.8.8   # simpan hasil ke CSV (fitur Activity 4)
 
 Anggota Kelompok 3: Andhika Wijaya Kusuma (facilitator/scrum leader),
 Evodia Maribet Kristina Manalu (recorder), Revaldo (anggota tim).
 """
 
 import argparse
+import csv
 import ipaddress
 import json
 import sys
@@ -88,10 +90,27 @@ def format_table(data):
     return "\n".join(lines)
 
 
+def save_csv(data, path):
+    """Simpan satu hasil lookup ke file CSV (fitur baru Activity 4).
+
+    Kalau file belum ada, tulis baris judul dulu. Kalau sudah ada,
+    hasil baru ditambahkan sebagai baris baru.
+    """
+    import os
+    exists = os.path.exists(path) and os.path.getsize(path) > 0
+    with open(path, "a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS)
+        if not exists:
+            writer.writeheader()
+        writer.writerow({field: data.get(field, "") or "" for field in FIELDS})
+    return path
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Cek informasi alamat IPv4/IPv6 lewat REST API ipinfo.io.")
     parser.add_argument("address", nargs="?", help="Alamat IPv4/IPv6 yang dicek (kosong = IP sendiri)")
+    parser.add_argument("--save", metavar="FILE", help="Simpan hasil ke file CSV")
     args = parser.parse_args(argv)
     try:
         data = fetch_info(args.address)
@@ -99,6 +118,9 @@ def main(argv=None):
         print(f"Galat: {error}", file=sys.stderr)
         return 1
     print(format_table(data))
+    if args.save:
+        save_csv(data, args.save)
+        print(f"\nHasil disimpan ke {args.save}")
     return 0
 
 
