@@ -1,0 +1,5 @@
+# Kredensial dan file lokal — jangan pernah di-commit
+.env
+__pycache__/
+*.pyc
+.venv/
