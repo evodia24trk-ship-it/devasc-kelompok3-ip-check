@@ -1,7 +1,8 @@
 # Aplikasi Cek Alamat IP — DEVASC Kelompok 3
 
 Aplikasi Python untuk melihat informasi alamat IPv4/IPv6 lewat REST API
-(ipinfo.io). Dibuat untuk Project Activity 3 (Social Coding).
+(ipinfo.io). Dibuat untuk Project Activity 3 (Social Coding) dan
+dilanjutkan di Activity 4 (pengujian otomatis + CI/CD).
 
 ## Anggota tim
 
@@ -46,6 +47,13 @@ Test memakai mock, jadi jalan tanpa internet dan tanpa kena rate limit API.
 | PB-02 | Tampilkan respons API dalam format mudah dibaca | Tinggi | Selesai (Activity 3) |
 | PB-03 | Validasi input dan penanganan error | Tinggi | Selesai (Activity 3) |
 | PB-04 | Tampilan tabel yang rapi | Sedang | Selesai (Activity 3) |
-| PB-05 | Simpan hasil lookup ke file CSV | Sedang | Backlog |
+| PB-05 | Simpan hasil lookup ke file CSV | Sedang | Selesai (Activity 4) |
 | PB-06 | Cek beberapa IP sekaligus (batch) | Rendah | Backlog |
 
+## Pipeline CI/CD (Activity 4)
+
+Setiap push ke GitHub menjalankan GitHub Actions
+(`.github/workflows/ci.yml`): install Python, jalankan unit test.
+Jenkins disebut di panduan sebagai contoh; tim memakai GitHub Actions
+karena pipeline-nya langsung jalan di repositori GitHub tanpa server
+Jenkins sendiri — alternatif ini perlu dikonfirmasi ke dosen.

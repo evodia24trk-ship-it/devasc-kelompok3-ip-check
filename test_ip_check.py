@@ -1,12 +1,15 @@
-"""Test otomatis untuk ip_check.py (Activity 3).
+"""Test otomatis untuk ip_check.py (Activity 4).
 
 Dijalankan dengan:  python3 -m unittest test_ip_check.py -v
 Semua panggilan API dipalsukan (mock), jadi test jalan tanpa internet
 dan tanpa kena rate limit.
 """
 
+import csv
 import io
 import json
+import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -80,6 +83,17 @@ class TestFormatDanCsv(unittest.TestCase):
         self.assertIn("Mountain View", text)
         self.assertIn("US", text)
         self.assertIn("-", text)  # kolom yang kosong tampil sebagai -
+
+    def test_simpan_csv_tulis_judul_lalu_baris(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "hasil.csv")
+            ip_check.save_csv({"ip": "8.8.8.8", "city": "Mountain View", "country": "US"}, path)
+            ip_check.save_csv({"ip": "1.1.1.1", "city": "Brisbane", "country": "AU"}, path)
+            with open(path, newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0]["ip"], "8.8.8.8")
+            self.assertEqual(rows[1]["city"], "Brisbane")
 
 
 if __name__ == "__main__":
