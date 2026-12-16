@@ -584,9 +584,11 @@ class MockPerangkat:
 # Simulasi dan CLI
 # ---------------------------------------------------------------------------
 
-def simulasi():
-    """Jalankan alur chatbot end-to-end dengan perangkat tiruan dan pengirim
-    Webex tiruan. Simpan running-config sebelum/sesudah sebagai bukti."""
+def simulasi(kirim_webex_asli=False):
+    """Jalankan alur chatbot end-to-end dengan perangkat tiruan. Simpan
+    running-config sebelum/sesudah sebagai bukti. Bila kirim_webex_asli,
+    ringkasannya benar-benar dikirim ke ruang Webex memakai token dan room
+    ID dari .env, dengan keterangan perangkat masih simulasi."""
     perangkat = MockPerangkat()
     terkirim = []
 
@@ -594,12 +596,27 @@ def simulasi():
         terkirim.append({"room_id": room_id, "pesan": pesan})
         return True
 
-    konfigurasi = {
-        "host": "192.168.1.1 (simulasi)",
-        "webex_token": "SIMULASI",
-        "webex_room_id": "SIMULASI",
-    }
-    bot = Chatbot(perangkat, konfigurasi, pengirim_webex=pengirim_tiruan)
+    if kirim_webex_asli:
+        muat_dotenv()
+        token = os.environ.get("WEBEX_TOKEN", "").strip()
+        room_id = os.environ.get("WEBEX_ROOM_ID", "").strip()
+        if not token or not room_id:
+            print("Galat: isi WEBEX_TOKEN dan WEBEX_ROOM_ID di file .env dulu.",
+                  file=sys.stderr)
+            return 1
+        konfigurasi = {
+            "host": "192.168.1.1 (simulasi perangkat, pesan Webex asli)",
+            "webex_token": token,
+            "webex_room_id": room_id,
+        }
+        bot = Chatbot(perangkat, konfigurasi)
+    else:
+        konfigurasi = {
+            "host": "192.168.1.1 (simulasi)",
+            "webex_token": "SIMULASI",
+            "webex_room_id": "SIMULASI",
+        }
+        bot = Chatbot(perangkat, konfigurasi, pengirim_webex=pengirim_tiruan)
 
     for perintah in ["bantuan", "status", "lihat config", "jalankan perubahan", "YA"]:
         jawaban, _lanjut = bot.tangani(perintah)
@@ -613,8 +630,35 @@ def simulasi():
         f.write(bot.config_sesudah)
     print("Running-config sebelum/sesudah tersimpan di folder simulasi/.")
     print()
-    print("Pesan Webex yang akan dikirim (simulasi, belum benar-benar terkirim):")
-    print(terkirim[0]["pesan"] if terkirim else "(tidak ada pesan)")
+    if kirim_webex_asli:
+        print("Ringkasan di atas sudah dikirim ke ruang Webex asli. "
+              "Perangkatnya masih simulasi.")
+    else:
+        print("Pesan Webex yang akan dikirim (simulasi, belum benar-benar terkirim):")
+        print(terkirim[0]["pesan"] if terkirim else "(tidak ada pesan)")
+    return 0
+
+
+def daftar_ruang():
+    """Tampilkan ruang Webex milik token di .env, untuk mengambil room ID."""
+    muat_dotenv()
+    token = os.environ.get("WEBEX_TOKEN", "").strip()
+    if not token:
+        print("Galat: isi WEBEX_TOKEN di file .env dulu.", file=sys.stderr)
+        return 1
+    jawaban = requests.get(
+        "https://webexapis.com/v1/rooms",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=30,
+    )
+    if jawaban.status_code != 200:
+        print(f"Galat: Webex menolak permintaan (HTTP {jawaban.status_code}). "
+              "Periksa tokennya, mungkin sudah kedaluwarsa.", file=sys.stderr)
+        return 1
+    for ruang in jawaban.json().get("items", []):
+        print(f"{ruang.get('title', '(tanpa nama)')}")
+        print(f"  WEBEX_ROOM_ID={ruang.get('id', '')}")
+    return 0
 
 
 def main():
@@ -624,13 +668,24 @@ def main():
     parser.add_argument(
         "--simulasi",
         action="store_true",
-        help="jalankan alur dengan perangkat dan Webex tiruan",
+        help="jalankan alur dengan perangkat tiruan",
+    )
+    parser.add_argument(
+        "--kirim-webex",
+        action="store_true",
+        help="bersama --simulasi: kirim ringkasan ke ruang Webex asli",
+    )
+    parser.add_argument(
+        "--daftar-ruang",
+        action="store_true",
+        help="tampilkan ruang Webex dan room ID-nya dari token di .env",
     )
     args = parser.parse_args()
 
+    if args.daftar_ruang:
+        return daftar_ruang()
     if args.simulasi:
-        simulasi()
-        return 0
+        return simulasi(kirim_webex_asli=args.kirim_webex)
 
     muat_dotenv()
     try:
